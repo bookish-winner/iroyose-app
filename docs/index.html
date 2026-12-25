@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>いろよせ</title>
+<meta name="description" content="パネルを横になぞって色をそろえるパズルゲーム"><meta name="robots" content="noindex">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="theme-color" content="#050509">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="いろよせ">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<style>@font-face{font-family:"DotGothic16";font-weight:400;font-display:swap;src:url(fonts/DotGothic16.woff2)}@font-face{font-family:"M PLUS 1p";font-weight:700;font-display:swap;src:url(fonts/MPLUS1p-Bold.woff2)}@font-face{font-family:"Press Start 2P";font-weight:400;font-display:swap;src:url(fonts/PressStart2P-Regular.ttf)}</style>
+<style>
+:root{color-scheme:dark;--ink:#f2f6ff;--edge:#c9d4e6;--cy:#5ce6ff;--lab:#6b7686;--box:rgba(8,10,22,.84);--pop:#ffe14a}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0;overflow:hidden;overscroll-behavior:none;position:fixed;inset:0;width:100%}
+body{background:#050509;color:var(--ink);font:500 16px/1.5 DotGothic16,"Hiragino Sans","Noto Sans JP",system-ui,sans-serif;
+  -webkit-user-select:none;user-select:none;-webkit-touch-callout:none;font-variant-numeric:tabular-nums}
+button,input{font:inherit;color:inherit}
+button{border:0;cursor:pointer;touch-action:manipulation}
+:focus-visible{outline:3px solid #fff;outline-offset:2px}
+[hidden]{display:none!important}
+#bg,#fx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}#fx{z-index:3}
+
+#app{position:relative;height:100%;display:grid;grid-template-rows:auto 1fr;gap:8px;justify-items:center;
+  padding:calc(8px + env(safe-area-inset-top,0px)) calc(8px + env(safe-area-inset-right,0px)) calc(8px + env(safe-area-inset-bottom,0px)) calc(8px + env(safe-area-inset-left,0px))}
+#hud{width:100%;max-width:520px;display:flex;align-items:stretch;gap:8px}
+#hud>div,#side>div{background:var(--box);border:1px solid #39435a;border-radius:3px;overflow:hidden}
+small{font-size:13px;font-weight:500}
+#hud small,#side small{display:block;background:var(--lab);color:#fff;font-weight:700;line-height:1.35;padding:0 7px}
+#hud span,#side span{display:inline-block;letter-spacing:-1px;font:400 18px/22px "Press Start 2P",DotGothic16,sans-serif;color:var(--cy);padding:1px 8px 2px}
+#hud .s{flex:1}
+#pause{width:50px;min-height:46px;border-radius:3px;background:linear-gradient(#ff7a55,#cf2a12);border:2px solid;border-color:#ffb59c #8e1606 #6d0c08 #ff8f6c;display:grid;place-items:center}
+#pause i{width:15px;height:17px;border:solid #fff;border-width:0 5px}
+#main{width:100%;min-height:0;display:flex;justify-content:center;gap:10px;padding-top:3px}
+#main.left{flex-direction:row-reverse}
+#field{display:block;flex:none;touch-action:none;box-shadow:0 0 0 2px var(--edge),0 0 0 4px #1b2132}
+#field.stop{box-shadow:0 0 0 2px var(--cy),0 0 18px 3px rgba(79,227,255,.6)}
+#field.danger{box-shadow:0 0 0 2px #ff4a66,0 0 18px 3px rgba(255,50,80,.65)}
+#side{width:78px;flex:none;display:flex;flex-direction:column;gap:8px;text-align:center}
+#side small{padding:0 2px}
+#gauge{height:12px;margin:7px 6px;background:#20283a;overflow:hidden}
+#gauge i{display:block;height:100%;background:repeating-linear-gradient(90deg,var(--cy) 0 5px,#12829c 5px 7px);transform-origin:left;transform:scaleX(0)}
+#raise{flex:1;min-height:110px;max-height:300px;margin-top:auto;border-radius:4px;touch-action:none;font-weight:800;color:#fff;text-shadow:0 1px 2px #053456;line-height:1.2;
+  background:repeating-linear-gradient(0deg,transparent 0 11px,rgba(255,255,255,.09) 11px 12px),linear-gradient(160deg,#56c8ff,#1671cf 55%,#0b3f8f);
+  border:3px solid;border-color:#b5ecff #0c4a94 #072c60 #7fd2ff;display:grid;place-content:center;justify-items:center;gap:8px}
+#raise svg{width:42px}#raise path{animation:up 1.2s infinite}#raise path:nth-child(2){animation-delay:-.2s}#raise path:nth-child(1){animation-delay:0s}#raise path:nth-child(3){animation-delay:-.4s}
+#raise.on{border-color:#072c60 #7fd2ff #b5ecff #0c4a94;transform:translateY(2px)}#raise.on path{animation-duration:.4s}
+@keyframes up{0%,100%{opacity:.35}40%{opacity:1}}
+.calm #raise path{animation:none}
+
+.sheet{position:fixed;inset:0;z-index:2;overflow-y:auto;overscroll-behavior:contain;background:rgba(5,6,16,.9);
+  padding:calc(20px + env(safe-area-inset-top,0px)) 20px calc(24px + env(safe-area-inset-bottom,0px));touch-action:pan-y}
+.sheet>*{max-width:400px;margin-inline:auto}
+#menu{background:rgba(5,6,16,.3)}
+#title{display:flex;flex-direction:column;gap:14px;justify-content:center;min-height:100%;padding-block:12px}
+#title>*{width:100%}
+h1{margin:0 0 10px;position:relative}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+h2{font-size:30px;line-height:1.15;margin:0 auto 14px;font-weight:800}
+#hero{display:block;width:100%;height:auto}
+p{margin:0 auto 12px}
+.big{display:block;width:100%;min-height:58px;border-radius:4px;font-size:20px;font-weight:800;margin-block:0 12px;color:#fff;text-shadow:0 1px 2px #053456;
+  background:linear-gradient(#3aa6ee,#0d58ad);border:3px solid;border-color:#a9e4ff #0b4384 #072c60 #6cc6fb}
+.big.y{color:#1d1500;text-shadow:none;background:linear-gradient(#ffe865,#e9b10c);border-color:#fff8c4 #a87a00 #7a5700 #fff0a0}
+.big:active{transform:translateY(2px)}
+#title .big{margin-bottom:0}
+.row{display:flex;gap:10px}.row>*{flex:1}
+.seg{display:flex;background:var(--box);border:1px solid #4a5670;border-radius:4px;padding:4px;margin:0}
+.seg label{flex:1;position:relative;text-align:center;font-weight:800}
+.seg input{position:absolute;opacity:0;inset:0;width:100%;height:100%;margin:0;cursor:pointer}
+.seg span{display:block;padding:9px 2px;border-radius:2px;line-height:26px}
+.seg input:checked+span{background:var(--cy);color:#04222c}.seg input:focus-visible+span{outline:3px solid #fff}
+.set{display:grid;grid-template-columns:1fr auto;align-items:center;gap:0 12px;padding:9px 0;border-top:1px solid #39435a}
+.set b{font-weight:800}.set output{font-weight:700;font-size:18px;color:var(--cy)}
+.set small{grid-column:1/-1;font-size:14px;line-height:1.45;color:#b9c4d8}
+input[type=range]{grid-column:1/-1;width:100%;height:36px;margin:0;accent-color:var(--cy);touch-action:pan-y}
+input[type=checkbox]{width:28px;height:28px;accent-color:var(--cy);margin:8px}
+.plain{background:none;min-height:44px;font-weight:700;text-decoration:underline;text-underline-offset:4px}
+#menu .plain,#best{background:var(--box);border-radius:4px}
+#best{text-align:center;margin:0 auto;font-weight:700;padding:6px}
+#over,#paused{display:flex;background:rgba(5,6,16,.62);align-items:center}
+.card{background:#0c1020;border:2px solid var(--edge);border-radius:4px;padding:20px;width:100%}
+.card dl{display:grid;grid-template-columns:1fr auto;margin:0 0 16px;gap:4px 12px}.card dd{margin:0;font-weight:700;text-align:right;color:var(--cy)}
+.card dd.s{font:400 28px/1.2 "Press Start 2P",DotGothic16,sans-serif}
+.card .big:last-of-type{margin-bottom:6px}
+#grid{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-bottom:18px}
+#grid button{min-height:62px;border-radius:4px;border:2px solid #4a5670;background:var(--box);display:grid;place-content:center;justify-items:center;font:400 18px/1.4 "Press Start 2P",DotGothic16,sans-serif}
+#grid button small{font:500 13px/1.2 DotGothic16,sans-serif;color:#cfe9f2}
+#grid .done{background:linear-gradient(#1d86ab,#0c4666);border-color:#8be6ff #0b4058 #062b3d #55c6e8}
+#grid .sp{border-color:#ff9df8 #7a1684 #430850 #e45be0}#grid .sp.done{background:linear-gradient(#a82cab,#560f63)}
+#grid .now{background:linear-gradient(#ffe865,#e9b10c);color:#1d1500;border-color:#fff8c4 #a87a00 #7a5700 #fff0a0}#grid .now small{color:#1d1500}
+#grid :disabled{color:#7d879a;cursor:default;border-color:#2b3347}
+#how ol{padding-left:1.4em;margin-block:0 16px}#how li{margin-bottom:10px}
+@media(max-height:620px){#hero{width:62%;margin-inline:auto}#title{gap:10px}}
+@media(max-height:430px){#hero{display:none}#title{justify-content:flex-start}}
+
+/* ---- ドット絵の質感 ----  丸みとぼかしをやめ、段のついた角・市松のつなぎ目・硬い影にそろえる */
+html{--p:2px}
+body{-webkit-font-smoothing:none;font-synthesis:none;font-weight:400}
+body *{font-weight:400}
+.big,.seg span,#raise,h2,#hud small,#side small{text-shadow:1px 0 0 currentColor}
+#bg,#fx,#field,#hero{image-rendering:pixelated;image-rendering:crisp-edges;image-rendering:pixelated}
+#bg,#fx{inset:auto}
+#hud>div,#side>div,.seg,#menu .plain,#best,.card,#grid button,.big,#raise,#pause,.seg span{border-radius:0}
+#hud small,#side small{font-size:14px;line-height:17px;border-bottom:2px solid #3f4858}
+#hud>div,#side>div{border:var(--p) solid #39435a;background:#080a16}
+.big,#raise,#pause,#grid button:not(:disabled){--a:#46b4f4;--b:#1262b8;--hi:#b5ecff;--lo:#0a3c7c;--ed:#041a36;border:0;color:#fff;text-shadow:1px 0 0 currentColor,2px 2px 0 var(--lo),3px 2px 0 var(--lo);
+  background:linear-gradient(var(--a) 0 0) top/100% 34% no-repeat,linear-gradient(var(--b) 0 0) bottom/100% 34% no-repeat,repeating-conic-gradient(var(--a) 0 25%,var(--b) 0 50%) 0 0/4px 4px;
+  box-shadow:inset var(--p) var(--p) 0 var(--hi),inset calc(var(--p)*-1) calc(var(--p)*-1) 0 var(--lo),0 calc(var(--p)*-1) 0 var(--ed),0 var(--p) 0 var(--ed),calc(var(--p)*-1) 0 0 var(--ed),var(--p) 0 0 var(--ed)}
+.big{width:calc(100% - 4px);margin-inline:auto!important}
+.big.y,#grid button.now{--a:#ffe65a;--b:#e8ac0c;--hi:#fffbd0;--lo:#a87400;--ed:#3d2a00;color:#1d1500;text-shadow:1px 0 0 currentColor}
+#grid button,#grid button.now{text-shadow:none!important}
+#pause{--a:#ff8258;--b:#d42c16;--hi:#ffc8ac;--lo:#8e1606;--ed:#3a0502}
+#grid{gap:12px;padding:3px}
+#grid button.done{--a:#2a98c0;--b:#0e5578;--hi:#8be6ff;--lo:#07344c;--ed:#021722}
+#grid button.sp.done{--a:#c043c4;--b:#74147e;--hi:#ff9df8;--lo:#470a50;--ed:#1e0324}
+#grid button:disabled{background:#0a0d1a;border:var(--p) solid #242c40}
+#grid button small{font-size:14px;color:inherit}
+.big:active,#raise.on{transform:translateY(2px);box-shadow:inset var(--p) var(--p) 0 var(--lo),inset calc(var(--p)*-1) calc(var(--p)*-1) 0 var(--hi),0 calc(var(--p)*-1) 0 var(--ed),0 var(--p) 0 var(--ed),calc(var(--p)*-1) 0 0 var(--ed),var(--p) 0 0 var(--ed)}
+#raise{margin:auto 2px 2px;background:linear-gradient(var(--a) 0 0) top/100% 30% no-repeat,linear-gradient(var(--b) 0 0) bottom/100% 45% no-repeat,repeating-conic-gradient(var(--a) 0 25%,var(--b) 0 50%) 0 0/4px 4px}
+@keyframes up{0%,100%{opacity:.35}30%,55%{opacity:1}}#raise path{animation-timing-function:steps(3)}
+#field{box-shadow:0 0 0 2px #c9d4e6,0 0 0 4px #1b2132}
+#field.stop{box-shadow:0 0 0 2px #5ce6ff,0 0 0 4px #146a86}
+#field.danger{box-shadow:0 0 0 2px #ff4a66,0 0 0 4px #7a1026}
+#gauge i{background:repeating-linear-gradient(90deg,var(--cy) 0 4px,#0e5c72 4px 6px)}
+.seg{border:var(--p) solid #4a5670;background:#080a16}
+.card{border:0;box-shadow:inset 0 0 0 2px #c9d4e6,inset 0 0 0 4px #1b2132,0 -2px 0 #05060f,0 2px 0 #05060f,-2px 0 0 #05060f,2px 0 0 #05060f}
+.set{border-top:var(--p) dotted #39435a}
+input[type=range]{-webkit-appearance:none;appearance:none;background:linear-gradient(#39435a 0 0) center/100% 8px no-repeat}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:18px;height:27px;border:0;border-radius:0;background:var(--cy);box-shadow:inset 2px 2px 0 #d8fbff,inset -2px -2px 0 #146a86}
+input[type=range]::-moz-range-thumb{width:18px;height:27px;border:0;border-radius:0;background:var(--cy);box-shadow:inset 2px 2px 0 #d8fbff,inset -2px -2px 0 #146a86}
+input[type=checkbox]{-webkit-appearance:none;appearance:none;border:2px solid #7e8ba6;background:#080a16}
+input[type=checkbox]:checked{background:linear-gradient(var(--cy) 0 0) center/14px 14px no-repeat #080a16;border-color:var(--cy)}
+.set small{font-size:14px}
+#tunes{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:4px 0 8px}#tunes button,.sw button{background:#080a16;border:var(--p) solid #4a5670;text-decoration:none;padding:4px 6px}#tunes [aria-pressed=true],.sw [aria-pressed=true]{border-color:var(--cy);color:var(--cy)}.sw{margin:4px 2px 6px}
+#code{display:block;width:100%;font:16px/1.4 monospace;color:var(--ink);background:#080a16;border:var(--p) solid #4a5670;border-radius:0;padding:8px;resize:none;-webkit-user-select:text;user-select:text;word-break:break-all}#codeMsg{min-height:1.5em;color:var(--cy)}
+#set h2:not(:first-child){margin-top:24px}
+#over.hush button{pointer-events:none;opacity:.55}
+#title{gap:12px}
+.four{display:grid;grid-template-columns:1fr 1fr;gap:12px}.four .big{min-height:66px;line-height:1.25;padding:4px 2px;display:grid;place-content:center}
+.four small,#foeList small{white-space:nowrap}.four small{display:block;font-size:14px;text-shadow:none}
+#foeBox canvas{display:block;margin:0 auto;image-rendering:pixelated}#foeF{width:48px;height:48px;margin-top:2px!important}
+#foe{width:72px;height:144px}#foe.danger{outline:2px solid #ff4a66;outline-offset:-2px}
+#foeList{display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:3px;margin-bottom:18px}
+#foeList button{min-height:64px;display:flex;align-items:center;gap:8px;padding:6px 8px;text-align:left;font-size:18px;line-height:1.25;background:#0a0d1a;border:var(--p) solid #242c40;color:#7d879a}
+#foeList canvas{width:48px;height:48px;flex:none;image-rendering:pixelated}#foeList small{display:block;font-size:14px}
+#foeList .done{background:#10283a;border-color:#4ba6c8;color:#dff6ff}#foeList .now{background:#3b2e08;border-color:#ffe14a;color:#fff6cf}
+@media(max-width:350px){.four .big{font-size:17px}#foeList button{font-size:16px;gap:4px;padding:4px}}
+@media(max-height:760px){#title{gap:10px;padding-block:0}#title .big{min-height:52px}.four{gap:10px}#title .four .big{min-height:60px}#hero{width:86%;margin-inline:auto}h1{margin-bottom:4px}#menu{padding-top:calc(12px + env(safe-area-inset-top,0px));padding-bottom:calc(12px + env(safe-area-inset-bottom,0px))}}
+@media(max-height:620px){#title{gap:8px}#title .big{min-height:48px}#title .four .big{min-height:54px}#hero{width:56%}}
+</style>
+</head>
+<body>
+<canvas id="bg" aria-hidden="true"></canvas>
+<div id="app">
+  <div id="hud">
+    <div class="s"><small id="scoreL">スコア</small><span id="score">0</span></div>
+    <div id="spB" hidden><small>速さ</small><span id="sp">1</span></div>
+    <div><small id="timeL">タイム</small><span id="time">0:00</span></div>
+    <button id="pause" aria-label="一時停止"><i></i></button>
+  </div>
+  <div id="main">
+    <canvas id="field" aria-label="ゲーム画面。パネルを左右になぞって動かします"></canvas>
+    <div id="side">
+      <div id="foeBox" hidden><small id="foeN"></small><canvas id="foeF" width="24" height="24" aria-hidden="true"></canvas><canvas id="foe" width="72" height="144" aria-label="相手の盤面"></canvas></div>
+      <div id="lvB"><small id="lvL">レベル</small><span id="lv">1</span></div>
+      <div id="mcB"><small id="mcL">最大連鎖</small><span id="mc">0</span></div>
+      <div><small>ストップ</small><div id="gauge"><i id="stop"></i></div></div>
+      <button id="raise"><svg viewBox="0 0 21 38" shape-rendering="crispEdges" fill="currentColor" aria-hidden="true"><path d="M0 10h1v6h-1zM1 9h1v6h-1zM2 8h1v6h-1zM3 7h1v6h-1zM4 6h1v6h-1zM5 5h1v6h-1zM6 4h1v6h-1zM7 3h1v6h-1zM8 2h1v6h-1zM9 1h1v6h-1zM10 0h1v6h-1zM11 1h1v6h-1zM12 2h1v6h-1zM13 3h1v6h-1zM14 4h1v6h-1zM15 5h1v6h-1zM16 6h1v6h-1zM17 7h1v6h-1zM18 8h1v6h-1zM19 9h1v6h-1zM20 10h1v6h-1z"/><path d="M0 21h1v6h-1zM1 20h1v6h-1zM2 19h1v6h-1zM3 18h1v6h-1zM4 17h1v6h-1zM5 16h1v6h-1zM6 15h1v6h-1zM7 14h1v6h-1zM8 13h1v6h-1zM9 12h1v6h-1zM10 11h1v6h-1zM11 12h1v6h-1zM12 13h1v6h-1zM13 14h1v6h-1zM14 15h1v6h-1zM15 16h1v6h-1zM16 17h1v6h-1zM17 18h1v6h-1zM18 19h1v6h-1zM19 20h1v6h-1zM20 21h1v6h-1z"/><path d="M0 32h1v6h-1zM1 31h1v6h-1zM2 30h1v6h-1zM3 29h1v6h-1zM4 28h1v6h-1zM5 27h1v6h-1zM6 26h1v6h-1zM7 25h1v6h-1zM8 24h1v6h-1zM9 23h1v6h-1zM10 22h1v6h-1zM11 23h1v6h-1zM12 24h1v6h-1zM13 25h1v6h-1zM14 26h1v6h-1zM15 27h1v6h-1zM16 28h1v6h-1zM17 29h1v6h-1zM18 30h1v6h-1zM19 31h1v6h-1zM20 32h1v6h-1z"/></svg>せり<br>あげ</button>
+    </div>
+  </div>
+</div>
+
+<section class="sheet" id="menu"><div id="title">
+  <h1><span class="vh">いろよせ</span><canvas id="hero" width="456" height="228" aria-hidden="true"></canvas></h1>
+  <fieldset class="seg" id="diff" aria-label="難易度">
+    <label><input type="radio" name="diff" id="d0" value="0"><span>ビギナー</span></label>
+    <label><input type="radio" name="diff" id="d1" value="1"><span>ノーマル</span></label>
+    <label><input type="radio" name="diff" id="d2" value="2"><span>ハード</span></label>
+  </fieldset>
+  <button class="big y" id="goEndless">エンドレス</button>
+  <div class="four">
+    <button class="big" id="goAttack">スコアアタック<small>2分で何点とれるか</small></button>
+    <button class="big" id="goStage">ステージクリア<small><span id="stN"></span> 面</small></button>
+    <button class="big" id="goGarbage">おじゃま<small>チャレンジ</small></button>
+    <button class="big" id="goVs">CPU対戦<small><span id="vsN"></span> 人に勝利</small></button>
+  </div>
+  <p id="best"></p>
+  <div class="row"><button class="plain" id="goHow">遊び方</button><button class="plain" id="goSet">音と設定</button></div>
+</div></section>
+
+<section class="sheet" id="stages" hidden>
+  <h2>ステージクリア</h2>
+  <p id="stInfo"></p>
+  <div id="grid"></div>
+  <button class="big back">もどる</button>
+</section>
+
+<section class="sheet" id="foes" hidden>
+  <h2>コンピューター対戦</h2>
+  <p id="foInfo"></p>
+  <div id="foeList"></div>
+  <button class="big back">もどる</button>
+</section>
+
+<section class="sheet" id="how" hidden>
+  <h2>遊び方</h2>
+  <ol>
+    <li><b>パネルを横になぞる</b>と、となりと入れ替わります。何もないところへも動かせます。</li>
+    <li>同じ色が<b>縦か横に3つ以上</b>並ぶと消えます。</li>
+    <li>消えている間も、ほかのパネルは動かせます。落ちてくる場所に同じ色を用意すると<b>連鎖</b>になります。</li>
+    <li>4つ以上の同時消しと連鎖で、<b>せり上がりがしばらく止まります</b>。残り時間は「ストップ」に出ます。</li>
+    <li><b>せりあげ</b>は押している間、下からパネルを足します。止まっていた時間はなくなります。</li>
+    <li>いちばん上まで詰まったままだとゲームオーバー。詰まっているときに「せりあげ」を押しても終わりです（ストップ中と、おじゃまが乗った直後の約1秒は大丈夫です）。</li>
+  </ol>
+  <h2>ステージクリア</h2>
+  <ol>
+    <li>下からせり上がってくる<b>クリアライン</b>より上のパネルを、全部なくすとクリアです。ラインの下のすき間へ落としてもかまいません。</li>
+    <li>5面ごとの特別な面では、パネルを消して<b>コアのパワー</b>を0にします。同時消しと連鎖なら大きく削れます。</li>
+  </ol>
+  <h2>おじゃまチャレンジ</h2>
+  <ol>
+    <li>上から<b>おじゃま</b>が降り続けます。落ちる場所と高さは、少し前にオレンジの矢印で出ます。</li>
+    <li>おじゃまは動かせません。<b>くっついているパネルを消す</b>と崩れて、ふつうのパネルに変わります。</li>
+    <li>高さが2段以上のものは、<b>いちばん下の段だけ</b>がパネルになります。くっついた石のおじゃまは、まとめて崩れます。</li>
+    <li>崩れて出たパネルが落ちてそろうと<b>連鎖</b>になります。崩れている間に、下で待ち受けを作るのがコツです。</li>
+    <li>しま模様の<b>鉄のおじゃま</b>には、石のおじゃまから崩れが伝わりません。直接となりで消してください。</li>
+  </ol>
+  <h2>コンピューター対戦</h2>
+  <ol>
+    <li>4つ以上の<b>同時消し</b>と<b>連鎖</b>で、相手におじゃまを送ります。先に詰まったほうの負けです。</li>
+    <li>連鎖のおじゃまは幅いっぱいで、高さは<b>連鎖数から1を引いた段数</b>。連鎖が終わったときに飛んでいきます。</li>
+    <li>送られたおじゃまは、約2.5秒後に落ちてきます。上の矢印が落ちる場所、「+」の数字がそのあとに控えている数です。山が高いときは細い帯になり、切れ目の数が段数です。相手の盤面の「+」は、相手に控えている数です。</li>
+    <li>「！」の付いた<b>びっくり玉</b>を3つ以上そろえると、鉄のおじゃまを送ります。</li>
+    <li>10秒ごとに、両方のせり上がりが少しずつ速くなります。</li>
+  </ol>
+  <button class="big back">もどる</button>
+</section>
+
+<section class="sheet" id="set" hidden>
+  <h2>音</h2>
+  <div class="set"><b><label for="bgm">音楽</label></b><output id="o-bgm" for="bgm"></output><input type="range" id="bgm" min="0" max="10" step="1"></div>
+  <div class="set"><b><label for="se">効果音</label></b><output id="o-se" for="se"></output><input type="range" id="se" min="0" max="10" step="1"></div>
+  <div class="set"><b>曲をきく</b><span></span><div id="tunes"></div></div>
+  <h2>手触りの調整</h2>
+  <p>単位はフレーム（60で1秒）。記憶の中の手触りに近づくよう動かしてみてください。次のゲームから反映されます。初期値から変えて出した記録は、別に残ります（開始レベルは除く）。</p>
+  <div id="sliders"></div>
+  <div class="set"><b><label for="burst">爆発せりあげ</label></b><input type="checkbox" id="burst"><small>消えている間もせりあげできます。</small></div>
+  <div class="set"><b><label for="lefty">せりあげボタンを左に</label></b><input type="checkbox" id="lefty"></div>
+  <div class="set"><b><label for="calm">演出をひかえめに</label></b><input type="checkbox" id="calm"><small>背景の動き・揺れ・飛び散る粒を止めます。</small></div>
+  <h2>記録をうつす</h2>
+  <p>ほかの場所（ホーム画面に追加したほうなど）へ、記録と設定を引き継げます。元のほうで「コードを出す」、移す先で貼り付けて「読みこむ」。両方の記録のうち、よいほうが残ります。</p>
+  <textarea id="code" rows="3" aria-label="引き継ぎコード" placeholder="ここにコードを貼り付け" autocomplete="off" autocapitalize="off" spellcheck="false"></textarea>
+  <div class="row sw"><button class="plain" id="codeOut">コードを出す</button><button class="plain" id="codeIn">読みこむ</button></div>
+  <p id="codeMsg" role="status"></p>
+  <button class="big back">もどる</button>
+  <button class="plain" id="reset">初期値にもどす</button>
+</section>
+
+<section class="sheet" id="paused" hidden><div class="card">
+  <h2>一時停止</h2>
+  <button class="big y" id="resume">つづける</button><button class="big" id="retryP">最初から</button><div class="row sw"><button class="plain" id="swB"></button><button class="plain" id="swS"></button></div><button class="plain quit" id="quitP">タイトルへ</button>
+</div></section>
+
+<section class="sheet" id="over" hidden><div class="card">
+  <h2 id="overT">おしまい</h2>
+  <dl id="oList"></dl>
+  <button class="big y" id="nextO">つぎのステージ</button><button class="big y" id="retryO">もう一度</button><button class="plain quit" id="quitO">タイトルへ</button>
+</div></section>
+
+<canvas id="fx" aria-hidden="true"></canvas>
+<script src="engine.js"></script>
+<script src="com.js"></script>
+<script src="skin.js"></script>
+<script src="songs.js"></script>
+<script src="sound.js"></script>
+<script src="game.js"></script>
+<script>if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});</script>
+</body>
+</html>
