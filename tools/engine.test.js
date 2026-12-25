@@ -286,3 +286,9 @@ t('崩れている途中のマスを押しておくと、パネルになって�
     assert.equal(e.grab(4, 5), false); assert.equal(e.grab(3, 5), true); const p = e.at(3, 5); e.drag(4); if (up) e.release(); until(e, () => !p.gid); until(e, () => p.c === 4 || !e.active, 200); assert.equal(p.c, 4); sound(e);
   }
 });
+t('間の1枚を一気に抜くと、動いている途中の同じ色を待って4つまとめて消える', () => {
+  const size = (board, r, c, to, f) => { const e = mk(board); e.grab(r, c); e.drag(to); let m; for (let i = 0; i < 40 && !m; i++) { e.tick(); if (f) f(e); m = e.events.find(x => x.type === 'match'); e.events.length = 0; } return [m.size, e.now, e]; };
+  assert.deepEqual(size(['112113'], 1, 2, 4).slice(0, 2), [4, 8]); assert.deepEqual(size(['311211'], 1, 3, 1).slice(0, 2), [4, 8]);
+  assert.deepEqual(size(['112113'], 1, 2, 3).slice(0, 2), [3, 5], '隣が動いていなければ待たない');
+  let set = false; const [n, , e] = size(['112113'], 1, 2, 4, e => { if (!set && e.at(1, 0).lag) { set = true; e.at(1, 0).chaining = true; } }); assert(set); assert.equal(n, 4); assert.equal(e.chain, 2, '待つ間も連鎖の権利は残る'); sound(e);
+});

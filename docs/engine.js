@@ -271,19 +271,42 @@ class Engine {
 
   /* ---- そろい判定 ---- */
   canMatch(p) { return p.color > 0 && !p.gid && (p.state === 'normal' || p.state === 'land' || (p.state === 'hover' && p.any)); }
+  // 3つ並んだすぐ隣で、同じ色が横に動いている途中か（止まったあと、浮かずにそろうものだけ）
+  arriving(q, color) {
+    if (!q || q.r < 1 || q.r > H || q.gid || q.color !== color || q.state !== 'swap' || q.queued) return false;
+    const dn = this.at(q.r - 1, q.c);
+    return !!dn.color && dn.state !== 'hover' && dn.state !== 'fall';
+  }
   checkMatches(topped) {
-    const hit = new Set();
+    const hit = new Set(), runs = [], late = new Set();
     const line = (r, c, dr, dc) => {
       let run = [];
+      const end = () => { if (run.length >= 3) runs.push({ run, dr, dc }); };
       for (; r <= H && c < W; r += dr, c += dc) {
         const p = this.rows[r][c];
         if (this.canMatch(p) && run.length && run[0].color === p.color) run.push(p);
-        else { if (run.length >= 3) run.forEach(q => hit.add(q)); run = this.canMatch(p) ? [p] : []; }
+        else { end(); run = this.canMatch(p) ? [p] : []; }
       }
-      if (run.length >= 3) run.forEach(q => hit.add(q));
+      end();
     };
     for (let r = 1; r <= H; r++) line(r, 0, 0, 1);
     for (let c = 0; c < W; c++) line(1, c, 1, 0);
+
+    // 隣の同じ色が止まるまで少しだけ待ち、まとめて消す。待つのは長くても入れ替え1回分
+    for (const { run, dr, dc } of runs) {
+      const a = run[0], z = run[run.length - 1];
+      if (run.some(p => p.state === 'hover' || (p.lag || 0) >= this.cfg.swap)) continue;
+      if (this.arriving(this.at(a.r - dr, a.c - dc), a.color) || this.arriving(this.at(z.r + dr, z.c + dc), a.color)) run.forEach(p => late.add(p));
+    }
+    for (let n = -1; late.size && n !== late.size;) { // 交わっている並びも一緒に待つ
+      n = late.size;
+      for (const { run } of runs) if (run.some(p => late.has(p))) {
+        if (run.some(p => p.state === 'hover' || (p.lag || 0) >= this.cfg.swap)) { late.clear(); break; }
+        run.forEach(p => late.add(p));
+      }
+    }
+    for (const { run } of runs) if (!late.has(run[0])) run.forEach(p => hit.add(p));
+    this.each(p => { if (late.has(p)) p.lag = (p.lag || 0) + 1; else if (p.lag) p.lag = 0; });
 
     if (hit.size) {
       const list = [...hit].sort((a, b) => b.r - a.r || a.c - b.c), n = list.length, f = this.cfg;
@@ -315,7 +338,7 @@ class Engine {
       }
     }
     this.each(p => { // 着地してもそろわなかったパネルは連鎖の権利を失う
-      if (p.chaining && !p.matching && !p.any && this.canMatch(p) && (p.r === 1 || this.at(p.r - 1, p.c).state !== 'swap')) p.chaining = false;
+      if (p.chaining && !p.matching && !late.has(p) && !p.any && this.canMatch(p) && (p.r === 1 || this.at(p.r - 1, p.c).state !== 'swap')) p.chaining = false;
     });
   }
 
