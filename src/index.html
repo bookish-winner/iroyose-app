@@ -80,6 +80,7 @@ input[type=checkbox]{width:28px;height:28px;accent-color:var(--cy);margin:8px}
 .card dl{display:grid;grid-template-columns:1fr auto;margin:0 0 16px;gap:4px 12px}.card dd{margin:0;font-weight:700;text-align:right;color:var(--cy)}
 .card dd.s{font:400 28px/1.2 "Press Start 2P",DotGothic16,sans-serif}
 .card .big:last-of-type{margin-bottom:6px}
+#bye{margin:12px 0 0;text-align:center;color:var(--cy)}#bye[hidden]{display:none}
 #grid{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-bottom:18px}
 #grid button{min-height:62px;border-radius:4px;border:2px solid #4a5670;background:var(--box);display:grid;place-content:center;justify-items:center;font:400 18px/1.4 "Press Start 2P",DotGothic16,sans-serif}
 #grid button small{font:500 13px/1.2 DotGothic16,sans-serif;color:#cfe9f2}
@@ -257,6 +258,7 @@ input[type=checkbox]:checked{background:linear-gradient(var(--cy) 0 0) center/14
 <section class="sheet" id="paused" hidden><div class="card">
   <h2>一時停止</h2>
   <button class="big y" id="resume">つづける</button><button class="big" id="retryP">最初から</button><div class="row sw"><button class="plain" id="swB"></button><button class="plain" id="swS"></button></div><button class="plain quit" id="quitP">タイトルへ</button>
+  <p id="bye" role="status" hidden>もう一度戻ると、アプリを閉じます。<br>つづきは残ります。</p>
 </div></section>
 
 <section class="sheet" id="over" hidden><div class="card">

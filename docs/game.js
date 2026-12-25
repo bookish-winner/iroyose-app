@@ -102,7 +102,7 @@ function start(m) {
   core = { hit: 0, lag: E.hpMax, spin: 0 }; label();
   fx = []; ready = 135; intro = S.calm ? 99 : 0; overT = shake = rolled = 0; link = null; reveal = null; state = 'ready'; up(); show(null); layout();
 }
-function pause() { if (state === 'play' || state === 'ready') { disarm(); state = 'paused'; up(); sfx('pause'); snd.hold(true); switches(); show('paused'); keep(); } }
+function pause() { if (state === 'play' || state === 'ready') { disarm(); state = 'paused'; up(); sfx('pause'); snd.hold(true); switches(); $('bye').hidden = true; show('paused'); keep(); } }
 function resume() { ready = 135; intro = 99; state = 'ready'; show(null); }
 function menu() { state = 'menu'; E = O = com = null; forget(); fx = []; heroT = 0; refreshMenu(); show('menu'); draw(); snd.mood(false); snd.play('title'); }
 function label() { // 終わる・戻るボタンの行き先と、横の箱の見出し
@@ -598,6 +598,29 @@ addEventListener('keydown', e => {
 addEventListener('keyup', e => { if (e.code === 'Space' && thumb === null) lift(false); });
 document.addEventListener('visibilitychange', () => { if (document.hidden) { pause(); keep(); } snd.sleep(document.hidden); });
 addEventListener('pagehide', () => keep());
+
+/* ---- 「戻る」操作 ----  端から横になぞると、端末の「戻る」になってアプリが閉じてしまう。
+   タイトル以外では履歴を2枚重ねておき、戻るたびに1枚ずつ使って受け止める。
+   ブラウザは、画面に触ったあとに足した履歴しか数えないので、触るたびに足りない分を足す */
+const LAYERS = navigator.standalone ? 0 : 2; // iPhoneのホーム画面から開いたときは、もともと戻る操作がない
+let hushed = false;                          // 自分で履歴を片づけている間
+const depth = () => (history.state && history.state.iro) || 0;
+function shed() { if (depth() && !hushed) { hushed = true; history.go(-depth()); } }
+function brace() {
+  if (hushed || !LAYERS) return;
+  if (state === 'menu' && !$('menu').hidden) return shed();
+  $('bye').hidden = true;
+  for (let i = depth() + 1; i <= LAYERS; i++) history.pushState({ iro: i }, '');
+}
+for (const t of ['pointerup', 'click', 'keyup']) document.addEventListener(t, brace);
+addEventListener('popstate', () => {
+  if (hushed) { hushed = false; return; }
+  if (state === 'play' || state === 'ready') pause();
+  else if (state === 'paused') { $('bye').hidden = false; shed(); }       // 次の「戻る」で閉じる
+  else if (state === 'over') { if (!reveal && overT > 60) leave(); }      // 決着の直後は、まだなぞっている途中かもしれない
+  else if ($('menu').hidden) menu();
+  if (state === 'menu' && !$('menu').hidden) shed();
+});
 
 /* ---- 画面のボタンと調整 ---- */
 $('goEndless').onclick = () => start('endless'); $('goAttack').onclick = () => start('attack'); $('goStage').onclick = stages; $('goGarbage').onclick = () => start('garbage');
