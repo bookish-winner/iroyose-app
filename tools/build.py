@@ -3,6 +3,7 @@ import sys,os,re,json,hashlib,shutil,subprocess,tempfile
 root=os.path.dirname(os.path.dirname(os.path.abspath(__file__))); src,fonts,out=root+'/src',root+'/tools/fonts',root+'/docs'; os.makedirs(out+'/fonts',exist_ok=True)
 JS=['engine.js','com.js','skin.js','songs.js','sound.js','game.js']
 for f in JS: shutil.copy(f'{src}/{f}',f'{out}/{f}')
+shutil.copy(src+'/check.html',out+'/check.html') # インストールできない端末で原因を見るページ。sw.js には入れない
 for f in os.listdir(root+'/tools/icons'): shutil.copy(f'{root}/tools/icons/{f}',f'{out}/{f}')
 open(out+'/.nojekyll','w').close()
 h=open(src+'/index.html').read()
