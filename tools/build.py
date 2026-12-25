@@ -26,7 +26,7 @@ h,n=re.subn(r'<meta name="claude:search"[^>]*>','<meta name="description" conten
 a='<script src="game.js"></script>'; assert h.count(a)==1
 h=h.replace(a,a+"\n<script>if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});</script>")
 open(out+'/index.html','w').write(h)
-json.dump({'id':'./','name':'いろよせ','short_name':'いろよせ','description':'パネルを横になぞって色をそろえるパズルゲーム','lang':'ja','start_url':'./','scope':'./','display':'standalone','background_color':'#050509','theme_color':'#050509','categories':['games'],'icons':[{'src':'icon-192.png','sizes':'192x192','type':'image/png'},{'src':'icon-512.png','sizes':'512x512','type':'image/png'},{'src':'icon-mask.png','sizes':'576x576','type':'image/png','purpose':'maskable'}]},open(out+'/manifest.webmanifest','w'),ensure_ascii=False,indent=1)
+json.dump({'name':'いろよせ','short_name':'いろよせ','description':'パネルを横になぞって色をそろえるパズルゲーム','lang':'ja','start_url':'./','scope':'./','display':'standalone','background_color':'#050509','theme_color':'#050509','categories':['games'],'icons':[{'src':'icon-192.png','sizes':'192x192','type':'image/png'},{'src':'icon-512.png','sizes':'512x512','type':'image/png'},{'src':'icon-mask.png','sizes':'576x576','type':'image/png','purpose':'maskable'}]},open(out+'/manifest.webmanifest','w'),ensure_ascii=False,indent=1)
 files=['index.html','manifest.webmanifest','icon-180.png','icon-192.png','icon-512.png','icon-mask.png',*JS,'fonts/DotGothic16.woff2','fonts/MPLUS1p-Bold.woff2','fonts/PressStart2P-Regular.ttf']
 v=hashlib.sha256(b''.join(open(f'{out}/{f}','rb').read() for f in files)).hexdigest()[:10]
 open(out+'/sw.js','w').write('''/* いろよせ — 電波がなくても遊べるように、全ファイルを端末に置く。中身が変わると VER も変わり、次に開いたとき新しくなる */
