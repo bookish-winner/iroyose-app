@@ -7,6 +7,8 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<script>window.had = !!document.querySelector('link[rel=manifest]');</script>
+<!--fix-->
 <meta name="theme-color" content="#050509">
 <style>
 body{margin:0;padding:24px 18px;background:#050509;color:#f2f6ff;font:16px/1.6 sans-serif}h1{font-size:21px;margin:0 0 12px}
@@ -23,19 +25,23 @@ dl{margin:0;border-top:1px solid #333a4c}dl div{display:flex;gap:12px;justify-co
 <script>
 const $ = id => document.getElementById(id), put = (k, v) => { let d = $('r-' + k); if (!d) { const w = document.createElement('div'), t = document.createElement('dt'); d = document.createElement('dd'); d.id = 'r-' + k; t.textContent = k; w.append(t, d); $('out').append(w); } d.textContent = v; };
 const go = $('go'), msg = $('msg'), t0 = Date.now(); let ask = null, seen = false;
-const names = ['設定ファイルの指定', '設定ファイルの読込', 'アイコン', 'オフライン機能', '安全な接続', '開き方', 'インストールの合図', 'Chrome']; names.forEach(n => put(n, '…'));
-addEventListener('beforeinstallprompt', e => { e.preventDefault(); ask = e; seen = true; put(names[6], `あり（${Math.round((Date.now() - t0) / 1000)}秒）`); go.disabled = false; go.textContent = 'インストール'; msg.textContent = 'インストールできます。下のボタンを押してください。'; });
+const names = ['届いたページの指定', '付け直したあと', '通信で見た中身', 'ページに足されたもの', '画面判定の機能', '設定ファイルの読込', 'アイコン', 'オフライン機能', '安全な接続', '開き方', 'インストールの合図', 'Chrome']; names.forEach(n => put(n, '…'));
+addEventListener('beforeinstallprompt', e => { e.preventDefault(); ask = e; seen = true; put(names[10], `あり（${Math.round((Date.now() - t0) / 1000)}秒）`); go.disabled = false; go.textContent = 'インストール'; msg.textContent = 'インストールできます。下のボタンを押してください。'; });
 addEventListener('appinstalled', () => { msg.textContent = 'インストールしました。ホーム画面を確かめてください。'; });
-go.onclick = async () => { const e = ask; if (!e) return; ask = null; go.disabled = true; e.prompt(); const r = await e.userChoice; put(names[6], '選択: ' + r.outcome); };
-setTimeout(() => { if (!seen) { put(names[6], 'なし（30秒）'); msg.textContent = '合図が来ませんでした。この画面の画像を送ってください。'; } }, 30000);
+go.onclick = async () => { const e = ask; if (!e) return; ask = null; go.disabled = true; e.prompt(); const r = await e.userChoice; put(names[10], '選択: ' + r.outcome); };
+setTimeout(() => { if (!seen) { put(names[10], 'なし（30秒）'); msg.textContent = '合図が来ませんでした。この画面の画像を送ってください。'; } }, 30000);
 const run = async (n, f) => { try { put(n, await f()); } catch (e) { put(n, '失敗: ' + e.message); } };
-run(names[0], () => { const l = document.querySelector('link[rel=manifest]'); return l ? l.getAttribute('href') : 'なし'; });
-run(names[1], async () => { const r = await fetch('manifest.webmanifest', { credentials: 'omit' }), m = await r.json(); return `${r.status} ${m.name} ${m.display}`; });
-run(names[2], async () => (await Promise.all(['192', '512', 'mask'].map(async n => { const b = await createImageBitmap(await (await fetch(`icon-${n}.png`)).blob()); return b.width; }))).join(' / '));
-run(names[3], async () => { await navigator.serviceWorker.register('sw.js'); const r = await Promise.race([navigator.serviceWorker.ready, new Promise(f => setTimeout(f, 15000))]); return r ? 'あり' : '準備が終わらない'; });
-run(names[4], () => String(isSecureContext));
-run(names[5], () => (['standalone', 'fullscreen', 'minimal-ui', 'browser'].find(m => matchMedia(`(display-mode:${m})`).matches) || '不明') + (document.referrer.startsWith('android-app:') ? ' / 他アプリから' : ''));
-run(names[7], async () => { const u = navigator.userAgentData; if (!u) return navigator.userAgent; const h = await u.getHighEntropyValues(['fullVersionList', 'platformVersion', 'model']); return h.fullVersionList.map(b => b.brand + ' ' + b.version).filter(s => !/Not/.test(s)).join('、') + ` / Android ${h.platformVersion} ${h.model}`; });
+run(names[0], () => had ? 'あり' : '消されている');
+setTimeout(() => run(names[1], () => document.querySelector('link[rel=manifest]') ? 'あり' : 'また消された'), 4000);
+run(names[2], async () => /rel="?manifest/.test((await (await fetch('check.html?t=' + Date.now(), { cache: 'no-store' })).text()).split('<script>')[0]) ? 'あり' : '消されている');
+setTimeout(() => run(names[3], () => { const l = [...document.querySelectorAll('script,style,link,iframe')].filter(e => !e.textContent.includes('manifest') && !(e.tagName === 'STYLE' && e.textContent.includes('#333a4c')) && !['manifest', 'icon'].includes(e.rel)); return l.length ? l.map(e => { const u = e.src || e.href; return e.tagName.toLowerCase() + (u ? ' ' + new URL(u).host : ''); }).join('、') : 'なし'; }), 3000);
+run(names[4], () => (/native code/.test(Function.prototype.toString.call(matchMedia)) ? '元のまま' : '置き換えられている') + ' / ' + matchMedia('(display-mode:browser)').media);
+run(names[5], async () => { const r = await fetch('manifest.webmanifest', { credentials: 'omit' }), m = await r.json(); return `${r.status} ${m.name} ${m.display}`; });
+run(names[6], async () => (await Promise.all(['192', '512', 'mask'].map(async n => { const b = await createImageBitmap(await (await fetch(`icon-${n}.png`)).blob()); return b.width; }))).join(' / '));
+run(names[7], async () => { await navigator.serviceWorker.register('sw.js'); const r = await Promise.race([navigator.serviceWorker.ready, new Promise(f => setTimeout(f, 15000))]); return r ? 'あり' : '準備が終わらない'; });
+run(names[8], () => String(isSecureContext));
+run(names[9], () => (['standalone', 'fullscreen', 'minimal-ui', 'browser'].find(m => matchMedia(`(display-mode:${m})`).matches) || '不明') + (document.referrer.startsWith('android-app:') ? ' / 他アプリから' : ''));
+run(names[11], async () => { const u = navigator.userAgentData; if (!u) return navigator.userAgent; const h = await u.getHighEntropyValues(['fullVersionList', 'platformVersion', 'model']); return h.fullVersionList.map(b => b.brand + ' ' + b.version).filter(s => !/Not/.test(s)).join('、') + ` / Android ${h.platformVersion} ${h.model}`; });
 </script>
 </body>
 </html>

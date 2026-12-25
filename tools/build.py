@@ -3,7 +3,7 @@ import sys,os,re,json,hashlib,shutil,subprocess,tempfile
 root=os.path.dirname(os.path.dirname(os.path.abspath(__file__))); src,fonts,out=root+'/src',root+'/tools/fonts',root+'/docs'; os.makedirs(out+'/fonts',exist_ok=True)
 JS=['engine.js','com.js','skin.js','songs.js','sound.js','game.js']
 for f in JS: shutil.copy(f'{src}/{f}',f'{out}/{f}')
-shutil.copy(src+'/check.html',out+'/check.html') # インストールできない端末で原因を見るページ。sw.js には入れない
+CHECK=open(src+'/check.html').read(); assert '<!--fix-->' in CHECK # インストールできない端末で原因を見るページ。sw.js には入れない
 for f in os.listdir(root+'/tools/icons'): shutil.copy(f'{root}/tools/icons/{f}',f'{out}/{f}')
 open(out+'/.nojekyll','w').close()
 h=open(src+'/index.html').read()
@@ -12,6 +12,7 @@ tmp=tempfile.mkdtemp()+'/chars.txt'; open(tmp,'w').write(chars)
 for n,o in [('dotgothic16_DotGothic16-Regular.ttf','DotGothic16.woff2'),('mplus1p_MPLUS1p-Bold.ttf','MPLUS1p-Bold.woff2')]:
     subprocess.run([sys.executable,'-m','fontTools.subset',f'{fonts}/{n}','--text-file='+tmp,'--flavor=woff2',f'--output-file={out}/fonts/{o}'],check=True)
 shutil.copy(f'{fonts}/pressstart2p_PressStart2P-Regular.ttf',out+'/fonts/PressStart2P-Regular.ttf')
+fix='''<script>/* 広告ブロックなどがアプリ情報の行を消す端末がある。消えていたら付け直す */(f => { f(); addEventListener('DOMContentLoaded', f); addEventListener('load', () => setTimeout(f, 500)); })(() => { if (!document.querySelector('link[rel=manifest]')) { const l = document.createElement('link'); l.rel = 'manifest'; l.href = 'manifest.webmanifest'; document.head.append(l); } });</script>'''
 for d,n in [('dotgothic16','DotGothic16'),('mplus1p','MPLUS1p'),('pressstart2p','PressStart2P')]: shutil.copy(f'{fonts}/{d}_OFL.txt',f'{out}/fonts/{n}-OFL.txt')
 face=''.join('@font-face{font-family:"%s";font-weight:%s;font-display:swap;src:url(fonts/%s)}'%q for q in [('DotGothic16','400','DotGothic16.woff2'),('M PLUS 1p','700','MPLUS1p-Bold.woff2'),('Press Start 2P','400','PressStart2P-Regular.ttf')])
 h,n=re.subn(r'<link rel="stylesheet" href="https://fonts[^>]*>','''<link rel="manifest" href="manifest.webmanifest">
@@ -22,7 +23,7 @@ h,n=re.subn(r'<link rel="stylesheet" href="https://fonts[^>]*>','''<link rel="ma
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="いろよせ">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<style>'''+face+'</style>',h); assert n==1
+'''+fix+'<style>'+face+'</style>',h); assert n==1
 h,n=re.subn(r'<meta name="claude:search"[^>]*>','<meta name="description" content="パネルを横になぞって色をそろえるパズルゲーム"><meta name="robots" content="noindex">',h); assert n==1
 a='<script src="game.js"></script>'; assert h.count(a)==1
 h=h.replace(a,a+"\n<script>if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});</script>")
@@ -40,3 +41,4 @@ self.addEventListener('fetch', e => {
 });
 '''%(v,json.dumps(files)))
 print('版',v,'合計KB',sum(os.path.getsize(os.path.join(d,f)) for d,_,fs in os.walk(out) for f in fs)//1024)
+open(out+'/check.html','w').write(CHECK.replace('<!--fix-->',fix))
